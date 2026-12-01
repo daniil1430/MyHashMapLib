@@ -64,6 +64,25 @@ public class MyHashMultiMap<K, V> implements Iterable<K> {
         return false;
     }
 
+    public boolean removeValue(K key, V value) {
+        int idx = hash(key);
+        List<K> bucketKeys = keys.get(idx);
+        List<List<V>> bucketValues = values.get(idx);
+
+        int pos = bucketKeys.indexOf(key);
+        if (pos >= 0) {
+            List<V> valueList = bucketValues.get(pos);
+            boolean removed = valueList.remove(value);
+
+            if (valueList.isEmpty()) {
+                bucketKeys.remove(pos);
+                bucketValues.remove(pos);
+            }
+            return removed;
+        }
+        return false;
+    }
+
     @Override
     public String toString() {
         String result = "{\n";
