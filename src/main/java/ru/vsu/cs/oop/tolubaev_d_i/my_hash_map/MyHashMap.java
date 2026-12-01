@@ -62,13 +62,19 @@ public class MyHashMap<K, V> implements Iterable<K> {
 
     @Override
     public String toString() {
-        String result = "{\n";
+        StringBuilder result = new StringBuilder();
+        result.append("{\n");
         for (int i = 0; i < size; i++) {
             for (int j = 0; j < keys.get(i).size(); j++) {
-                result += "  " + keys.get(i).get(j) + " -> " + values.get(i).get(j) + "\n";
+                result.append("  ")
+                        .append(keys.get(i).get(j))
+                        .append(" -> ")
+                        .append(values.get(i).get(j))
+                        .append("\n");
             }
         }
-        return result + "}";
+        result.append("}");
+        return result.toString();
     }
 
     @Override
