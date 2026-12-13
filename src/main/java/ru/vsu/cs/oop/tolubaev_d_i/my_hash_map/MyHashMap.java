@@ -7,14 +7,50 @@ import java.util.NoSuchElementException;
 
 public class MyHashMap<K, V> implements Iterable<K> {
 
-    private List<List<K>> keys = new ArrayList<>();
-    private List<List<V>> values = new ArrayList<>();
+    private static class Entry<K, V> {
+        private K key;
+        private V value;
+
+        public Entry(K key, V value) {
+            this.key = key;
+            this.value = value;
+        }
+
+        public K getKey() {
+            return key;
+        }
+        public V getValue() {
+            return value;
+        }
+
+        public void setValue(V value) {
+            this.value = value;
+        }
+        @Override
+        public boolean equals(Object obj) {
+            if (this == obj) {
+                return true;
+            }
+            if (obj == null || getClass() != obj.getClass()) {
+                return false;
+            }
+            Entry<?, ?> entry = (Entry<?, ?>) obj;
+            return key != null ? key.equals(entry.key) : entry.key == null;
+        }
+
+        @Override
+        public int hashCode() {
+            return key != null ? key.hashCode() : 0;
+        }
+    }
+
+
+    private List<List<Entry<K, V>>> buckets = new ArrayList<>();
     private int size = 16;
 
     public MyHashMap() {
         for (int i = 0; i < size; i++) {
-            keys.add(new ArrayList<>());
-            values.add(new ArrayList<>());
+            buckets.add(new ArrayList<>());
         }
     }
 
@@ -24,37 +60,39 @@ public class MyHashMap<K, V> implements Iterable<K> {
 
     public void put(K key, V value) {
         int idx = hash(key);
-        List<K> bucketKeys = keys.get(idx);
-        List<V> bucketValues = values.get(idx);
+        List<Entry<K, V>> bucket = buckets.get(idx);
 
-        int pos = bucketKeys.indexOf(key);
+        Entry<K, V> searchEntry = new Entry<>(key, null);
+        int pos = bucket.indexOf(searchEntry);
         if (pos >= 0) {
-            bucketValues.set(pos, value);
+            bucket.get(pos).setValue(value);
         } else {
-            bucketKeys.add(key);
-            bucketValues.add(value);
+            bucket.add(new Entry<>(key, value));
         }
     }
 
     public V get(K key) {
         int idx = hash(key);
-        List<K> bucketKeys = keys.get(idx);
-        int pos = bucketKeys.indexOf(key);
+        List<Entry<K, V>> bucket = buckets.get(idx);
+
+        Entry<K, V> searchEntry = new Entry<>(key, null);
+        int pos = bucket.indexOf(searchEntry);
+
         if (pos >= 0) {
-            return values.get(idx).get(pos);
+            return bucket.get(pos).getValue();
         }
         return null;
     }
 
     public boolean remove(K key) {
         int idx = hash(key);
-        List<K> bucketKeys = keys.get(idx);
-        List<V> bucketValues = values.get(idx);
+        List<Entry<K, V>> bucket = buckets.get(idx);
 
-        int pos = bucketKeys.indexOf(key);
+        Entry<K, V> searchEntry = new Entry<>(key, null);
+        int pos = bucket.indexOf(searchEntry);
+
         if (pos >= 0) {
-            bucketKeys.remove(pos);
-            bucketValues.remove(pos);
+            bucket.remove(pos);
             return true;
         }
         return false;
@@ -65,11 +103,13 @@ public class MyHashMap<K, V> implements Iterable<K> {
         StringBuilder result = new StringBuilder();
         result.append("{\n");
         for (int i = 0; i < size; i++) {
-            for (int j = 0; j < keys.get(i).size(); j++) {
+            List<Entry<K, V>> bucket = buckets.get(i);
+            for (int j = 0; j < bucket.size(); j++) {
+                Entry<K, V> entry = bucket.get(j);
                 result.append("  ")
-                        .append(keys.get(i).get(j))
+                        .append(entry.getKey())
                         .append(" -> ")
-                        .append(values.get(i).get(j))
+                        .append(entry.getValue())
                         .append("\n");
             }
         }
@@ -89,7 +129,7 @@ public class MyHashMap<K, V> implements Iterable<K> {
         @Override
         public boolean hasNext() {
             while (bucketIndex < size) {
-                if (elementIndex < keys.get(bucketIndex).size()) {
+                if (elementIndex < buckets.get(bucketIndex).size()) {
                     return true;
                 }
                 bucketIndex++;
@@ -103,7 +143,7 @@ public class MyHashMap<K, V> implements Iterable<K> {
             if (!hasNext()) {
                 throw new NoSuchElementException();
             }
-            K key = keys.get(bucketIndex).get(elementIndex);
+            K key = buckets.get(bucketIndex).get(elementIndex).getKey();
             elementIndex++;
             return key;
         }
